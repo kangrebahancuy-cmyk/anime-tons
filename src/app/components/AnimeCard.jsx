@@ -2,11 +2,11 @@
 import Link from 'next/link'
 import React from 'react'
 
-const AnimeCard = ({ title, image, slug, episode, statusOrDay, type }) => {
+const AnimeCard = ({ title, image, slug, episode, statusOrDay, type, runtimeQuery = '' }) => {
 
   return (
     <Link
-      href={`/detail/${slug}`}
+      href={`/detail/${slug}${runtimeQuery}`}
       className="group will-change-transform"
     >
       <div className="flex flex-col h-full">

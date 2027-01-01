@@ -106,7 +106,11 @@ function WatchPageContent({ params, episodeSlug }) {
 
   const apiUrl = "/api/public";
   const providerId = searchParams.get('provider') || '';
-  const providerQuery = providerId ? `?provider=${encodeURIComponent(providerId)}` : '';
+  const profileId = searchParams.get('profile') || '';
+  const contextParams = new URLSearchParams();
+  if (profileId) contextParams.set('profile', profileId);
+  else if (providerId) contextParams.set('provider', providerId);
+  const providerQuery = contextParams.toString() ? `?${contextParams.toString()}` : '';
 
   useEffect(() => {
     if (!episodeSlug) {

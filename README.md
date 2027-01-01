@@ -83,6 +83,17 @@ Provider aktif dari admin digunakan oleh:
 
 Endpoint publik juga tersedia di `/api/public/config` dan `/api/public/list`.
 
+## Change Profile di beranda
+
+Menu **Change Profile** menampilkan profil dengan status `published` dan provider yang enabled serta memiliki base URL. Pilihan bersifat request-local dan tidak mengubah pengaturan admin global:
+
+- `/?profile=<id-profil>` memakai provider dan endpoint detail profil tersebut.
+- `/?provider=<id-provider>` memakai provider tersebut tanpa profil.
+- Pilihan diteruskan ke daftar anime, pencarian, detail, download, dan episode.
+- Jika provider tidak memiliki endpoint `ongoing`/`completed`/`list`, runtime memakai endpoint katalog yang tersedia (misalnya `home` atau `latest`) dan mengembalikan `resolvedCapability` pada API daftar.
+
+`/api/public/config?profile=<id-profil>` juga mengembalikan `selectedProfile` dan `selectedEndpoint` untuk memverifikasi konfigurasi yang sedang dipakai.
+
 ## Environment
 
 Salin `.env.example` ke `.env.local` dan sesuaikan nilainya. Variabel penting:

@@ -3,22 +3,24 @@ export const dynamic = 'force-dynamic'
 
 import Navigation from '@/app/components/Navigation';
 import Link from 'next/link';
-import { getAnimeDetail } from '@/lib/runtime-api';
+import { getAnimeDetail, runtimeContextFromSearchParams, runtimeQueryFromSearchParams } from '@/lib/runtime-api';
 
-async function getDetailAnime(slug) {
+async function getDetailAnime(slug, context) {
   try {
-    return await getAnimeDetail(slug);
+    return await getAnimeDetail(slug, context);
   } catch (error) {
     console.error("Gagal mengambil detail anime:", error.message);
     return null;
   }
 }
 
-export default async function DetailAnimePage({ params: paramsPromise }) {
-  const params = await paramsPromise;
+export default async function DetailAnimePage({ params: paramsPromise, searchParams: searchParamsPromise }) {
+  const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const { slug } = params; // Ini adalah slug yang "bersih", cth: "one-punch-man-s3"
+  const context = runtimeContextFromSearchParams(searchParams);
+  const runtimeQuery = runtimeQueryFromSearchParams(searchParams);
 
-  const anime = await getDetailAnime(slug);
+  const anime = await getDetailAnime(slug, context);
 
   if (!anime) {
     return (
@@ -47,7 +49,10 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
     title: anime.title,     // Judul anime, cth: "One Punch Man S3"
     image: poster,         // URL Poster
   });
-  if (anime.providerId) historyQueryParams.set('provider', anime.providerId);
+  if (context.profileId) historyQueryParams.set('profile', context.profileId);
+  else if (anime.profile?.id) historyQueryParams.set('profile', anime.profile.id);
+  else if (context.providerId) historyQueryParams.set('provider', context.providerId);
+  else if (anime.providerId) historyQueryParams.set('provider', anime.providerId);
   const queryString = historyQueryParams.toString();
   // Hasil: "slug=one-punch-man-s3&title=One+Punch+Man+S3&image=http%3A%2F%2F..."
   // -------------------------------------------------------------
@@ -73,6 +78,7 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
           </div>
           <div className="md:w-2/3">
             <h1 className="text-4xl font-bold mb-4">{anime.title}</h1>
+            {anime.providerName && <p className="mb-3 text-xs text-pink-400">Provider: {anime.providerName}{anime.endpoint?.path ? ` · ${anime.endpoint.path}` : ''}</p>}
             <div className="flex items-center space-x-4 mb-4">
               <span className="text-neutral-400">{status} • {duration}</span>
             </div>
@@ -88,7 +94,7 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
 
               {anime.batch && anime.batch.slug && (
                 <Link
-                  href={`/download/${anime.batch.slug}`}
+                  href={`/download/${anime.batch.slug}${runtimeQuery}`}
                   className="bg-blue-600 text-white px-6 py-2 rounded-full flex items-center space-x-2 hover:bg-blue-700 transition"
                 >
                   Download Batch

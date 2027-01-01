@@ -2,19 +2,20 @@ export const dynamic = 'force-dynamic';
 
 import Navigation from '@/app/components/Navigation';
 import Link from 'next/link';
-import { getActiveBatch } from '@/lib/runtime-api';
+import { getActiveBatch, runtimeContextFromSearchParams } from '@/lib/runtime-api';
 
-async function getBatchData(slug) {
-  const result = await getActiveBatch(slug);
+async function getBatchData(slug, context) {
+  const result = await getActiveBatch(slug, context);
   return result.data || result;
 }
 
-export default async function DownloadPage({ params: paramsPromise }) {
-  const params = await paramsPromise;
+export default async function DownloadPage({ params: paramsPromise, searchParams: searchParamsPromise }) {
+  const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const { slug } = params;
+  const context = runtimeContextFromSearchParams(searchParams);
 
   try {
-    const batchData = await getBatchData(slug);
+    const batchData = await getBatchData(slug, context);
 
     if (!batchData || !batchData.downloadUrl || !batchData.downloadUrl.formats) {
       return (
