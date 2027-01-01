@@ -102,8 +102,11 @@ function WatchPageContent({ params, episodeSlug }) {
   const [isValidPrev, setIsValidPrev] = useState(false);
   const [isValidNext, setIsValidNext] = useState(false);
   const [animeInfo, setAnimeInfo] = useState(null);
+  const [providerName, setProviderName] = useState('API');
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const apiUrl = "/api/public";
+  const providerId = searchParams.get('provider') || '';
+  const providerQuery = providerId ? `?provider=${encodeURIComponent(providerId)}` : '';
 
   useEffect(() => {
     if (!episodeSlug) {
@@ -122,13 +125,14 @@ function WatchPageContent({ params, episodeSlug }) {
       setIsValidNext(false);
 
       try {
-        const episodeResponse = await fetch(`${apiUrl}/episode/${episodeSlug}`);
+        const episodeResponse = await fetch(`${apiUrl}/episode/${episodeSlug}${providerQuery}`);
         if (!episodeResponse.ok) {
           throw new Error(`Gagal mengambil data episode. Status: ${episodeResponse.status}`);
         }
         const episodeData = await episodeResponse.json();
 
         setEpisodeTitle(episodeData.title);
+        setProviderName(episodeData.providerName || 'API');
         setServers(episodeData.streams || []);
 
         const defaultStream = episodeData.streams?.[0];
@@ -167,7 +171,7 @@ function WatchPageContent({ params, episodeSlug }) {
     }
     
     fetchEpisodeData();
-  }, [episodeSlug, apiUrl, searchParams]);
+  }, [episodeSlug, apiUrl, providerQuery, searchParams]);
 
 
   useEffect(() => {
@@ -227,7 +231,7 @@ function WatchPageContent({ params, episodeSlug }) {
     const checkEpisodeExistence = async () => {
       if (prevSlug) {
         try {
-          const response = await fetch(`${apiUrl}/episode/${prevSlug}`, { method: 'HEAD' });
+          const response = await fetch(`${apiUrl}/episode/${prevSlug}${providerQuery}`, { method: 'HEAD' });
           setIsValidPrev(response.ok);
         } catch (error) {
           console.error("Error checking prevSlug:", error);
@@ -238,7 +242,7 @@ function WatchPageContent({ params, episodeSlug }) {
       }
       if (nextSlug) {
         try {
-          const response = await fetch(`${apiUrl}/episode/${nextSlug}`, { method: 'HEAD' });
+          const response = await fetch(`${apiUrl}/episode/${nextSlug}${providerQuery}`, { method: 'HEAD' });
           setIsValidNext(response.ok);
         } catch (error) {
           console.error("Error checking nextSlug:", error);
@@ -249,7 +253,7 @@ function WatchPageContent({ params, episodeSlug }) {
       }
     };
     if (prevSlug || nextSlug) checkEpisodeExistence();
-  }, [prevSlug, nextSlug, apiUrl]);
+  }, [prevSlug, nextSlug, apiUrl, providerQuery]);
 
 
   if (isLoading) {
@@ -321,16 +325,16 @@ function WatchPageContent({ params, episodeSlug }) {
         <div className="bg-neutral-900 p-4 rounded-lg mb-8">
           <h1 className="text-2xl md:text-3xl font-bold mb-2 truncate">{episodeTitle || 'Memuat judul...'}</h1>
           <div className="flex justify-between items-center">
-            <span className="text-sm text-pink-400">Animasu API</span>
+            <span className="text-sm text-pink-400">{providerName}</span>
             <div className="flex space-x-2">
               
               {isValidPrev && (
-                <Link href={`/watch/${prevSlug}`} className="bg-neutral-700 p-2 rounded-full hover:bg-pink-600 transition">
+                <Link href={`/watch/${prevSlug}?${searchParams.toString()}`} className="bg-neutral-700 p-2 rounded-full hover:bg-pink-600 transition">
                   <ChevronLeftIcon className="h-6 w-6" />
                 </Link>
               )}
               {isValidNext && (
-                <Link href={`/watch/${nextSlug}`} className="bg-neutral-700 p-2 rounded-full hover:bg-pink-600 transition">
+                <Link href={`/watch/${nextSlug}?${searchParams.toString()}`} className="bg-neutral-700 p-2 rounded-full hover:bg-pink-600 transition">
                 <ChevronRightIcon className="h-6 w-6" />
               </Link>
             )}

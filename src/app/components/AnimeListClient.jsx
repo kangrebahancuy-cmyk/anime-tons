@@ -1,8 +1,8 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 // Kita tidak lagi butuh ikon pencarian
 
 // Komponen Card (Tidak Berubah)
@@ -10,13 +10,11 @@ function AnimeCard({ anime }) {
     return (
         <Link href={`/detail/${anime.slug}`} className="group">
             <div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-neutral-800 relative">
-                <Image
-                    src={anime.poster}
+                <img
+                    src={anime.poster || 'https://placehold.co/400x600/252736/FFFFFF?text=No+Image'}
                     alt={anime.title}
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    onError={(e) => e.currentTarget.src = 'https://placehold.co/400x600/171717/ef4444?text=Error'}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onError={(e) => { e.currentTarget.src = 'https://placehold.co/400x600/171717/ef4444?text=Error'; }}
                 />
             </div>
             <h3 className="mt-2 text-sm font-medium text-neutral-200 truncate group-hover:text-pink-500">
@@ -67,13 +65,12 @@ function LetterFilter({ selectedLetter, onLetterChange }) {
 // (Logika ini sudah benar, tidak perlu diubah)
 async function fetchAnimePage(page, letter) {
     try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
         const params = new URLSearchParams({
             letter: letter,
             page: page.toString(),
         });
 
-        const response = await fetch(`${apiUrl}/animelist?${params.toString()}`);
+        const response = await fetch(`/api/public/list?${params.toString()}`);
 
         if (!response.ok) {
             throw new Error(`Gagal mengambil data: ${response.status}`);

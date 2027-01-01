@@ -1,111 +1,136 @@
-# Juju Otaku 2.0
+# Juju Otaku / Anime Tons
 
-Platform streaming anime modern yang dibangun dengan Next.js dan fitur authentication lengkap.
+Platform streaming anime Next.js dengan **Admin Console** untuk mengelola provider API, profil anime, katalog endpoint, custom endpoint, dan pengujian response.
 
-## 🚀 Teknologi
+## Fitur Admin Console
 
-- **Framework**: [Next.js](https://nextjs.org)
-- **Authentication**: NextAuth.js
-- **Database**: PostgreSQL/MySQL (optional)
-- **Font Optimization**: [Geist](https://vercel.com/font) via `next/font`
-- **Package Manager**: npm/yarn/pnpm/bun
+Buka **`/admin`**.
 
-## 📚 API & Resources
+- Login admin terpisah dengan HTTP-only cookie.
+- CRUD provider API, termasuk base URL dan status enabled/disabled.
+- CRUD profil anime: judul, slug publik, provider, slug/ID provider, endpoint detail, poster, sinopsis, draft/published, dan featured.
+- Katalog **200+ endpoint** dari dokumentasi yang diberikan: Otakudesu, Donghua, Samehadaku, Animasu, Kusonime, Anoboy, Oploverz, Stream, Animekuindo, Nimegami, Alqanime, Donghub, Winbu, dan Animekompi.
+- Provider tambahan **Dongworld** dan **Animein**.
+- Menu **Custom Endpoint** untuk API yang belum ada di katalog.
+- Filter, pencarian, dan paginasi katalog endpoint.
+- API Tester dengan parameter path, query, method, JSON body, URL override, latency, dan response inspector.
+- Pemilihan provider utama situs dan profil unggulan dari Overview/Settings.
+- Log aktivitas perubahan konfigurasi.
 
-**Anime API**: [https://www.sankavollerei.com/anime](https://www.sankavollerei.com/anime)
+### Login development
 
-## 🔗 Project History
+Pada mode development, credential bawaan adalah:
 
-- **Original Source**: [Rhakelino/juju-otaku2.0](https://github.com/Rhakelino/juju-otaku2.0)
-- **Latest Version**: [SankaVollereii/juju-otaku2.0](https://github.com/SankaVollereii/juju-otaku2.0)
-
-## 📦 Instalasi
-
-```bash
-# Clone repository
-git clone https://github.com/SankaVollereii/juju-otaku2.0.git
-cd juju-otaku2.0
-
-# Install dependencies
-npm install
-# atau
-yarn install
-# atau
-pnpm install
-# atau
-bun install
+```text
+Username: admin
+Password: admin123
 ```
 
-## ⚙️ Environment Variables
+Untuk production, isi `ADMIN_USERNAME`, `ADMIN_PASSWORD`, dan `ADMIN_SESSION_SECRET`. Login production tidak memiliki credential bawaan.
 
-Buat file `.env.local` di root project dan isi dengan variabel berikut:
+## Konfigurasi provider
+
+1. Buka **Provider API** di admin.
+2. Untuk Dongworld, isi base URL API pada provider Dongworld. Provider ini sengaja dimulai sebagai `needs_config` karena base URL tidak boleh ditebak.
+3. Animein memiliki base URL awal `https://rest-anim.vercel.app`; ganti dengan base URL API Animein Anda melalui `ANIMEIN_API_URL` atau form provider jika memakai instance sendiri.
+4. Aktifkan provider, lalu pilih sebagai **Provider utama situs** di Overview atau Settings.
+5. Gunakan **API Tester** untuk memeriksa endpoint sebelum membuat profil.
+
+Base URL adalah root API. Misalnya, jika base URL adalah `https://api.contoh.com`, path `/anime/detail/:slug` akan menghasilkan `https://api.contoh.com/anime/detail/one-piece`.
+
+## Membuat profil anime
+
+1. Buka **Profil Anime → Tambah Profil**.
+2. Isi judul dan slug halaman, misalnya `/detail/one-piece`.
+3. Pilih provider dan isi `providerSlug` dengan slug/ID yang dikembalikan API.
+4. Pilih endpoint detail provider (opsional, tetapi direkomendasikan).
+5. Simpan sebagai **Published** agar dapat dipakai halaman detail.
+
+Profil dapat memakai provider yang berbeda dari provider utama situs. Saat slug provider yang sama ditemukan, aplikasi juga akan mencocokkannya dengan profil yang tersimpan.
+
+## Custom endpoint
+
+Buka **Custom Endpoint → Tambah Custom Endpoint**.
+
+- `GET`, `POST`, `PUT`, `PATCH`, dan `DELETE` didukung oleh API Tester.
+- Parameter path ditulis `:nama`, contoh `/anime/detail/:slug`.
+- Parameter path opsional ditulis `:page?`, contoh `/anime/home/:page?`.
+- Query parameters diisi di API Tester sebagai `page=1` atau beberapa baris `key=value`.
+- Endpoint custom dapat ditandai sebagai capability `detail`, `search`, `episode`, `list`, dan lainnya agar bisa dipakai oleh integrasi publik.
+
+## Penyimpanan konfigurasi
+
+Konfigurasi admin disimpan di:
+
+```text
+.data/admin-panel.json
+```
+
+Folder `.data` diabaikan oleh Git. File dibuat otomatis dari katalog awal. Untuk deployment, arahkan `ADMIN_DATA_FILE` ke **volume persisten** atau storage bersama; filesystem ephemeral serverless tidak cocok untuk penyimpanan konfigurasi yang berubah.
+
+Database Prisma yang sudah ada tetap optional untuk riwayat pengguna dan tidak diperlukan oleh Admin Console.
+
+## Integrasi halaman publik
+
+Provider aktif dari admin digunakan oleh:
+
+- Beranda (ongoing dan completed)
+- Pencarian
+- Detail anime dan pemetaan profil
+- Daftar anime A–Z
+- Download batch
+- Player episode melalui `/api/public/episode/[slug]`
+
+Endpoint publik juga tersedia di `/api/public/config` dan `/api/public/list`.
+
+## Environment
+
+Salin `.env.example` ke `.env.local` dan sesuaikan nilainya. Variabel penting:
 
 ```env
-# API Configuration
-NEXT_PUBLIC_API_URL=your_api_url
-
-# NextAuth Configuration
-NEXTAUTH_URL=http://localhost:3000
-NEXT_AUTH_SECRET=your_secret_key
-
-# Database (Optional)
-USE_DATABASE=false
-DATABASE_URL=your_database_url
-
-# OAuth Providers
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GITHUB_CLIENT_ID=your_github_client_id
-GITHUB_CLIENT_SECRET=your_github_client_secret
+NEXT_PUBLIC_API_URL=https://www.sankavollerei.web.id/anime/animasu
+DONGWORLD_API_URL=
+ANIMEIN_API_URL=https://rest-anim.vercel.app
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=change-me-now
+ADMIN_SESSION_SECRET=change-this-admin-session-secret
+ADMIN_DATA_FILE=.data/admin-panel.json
 ```
 
-## 🛠️ Development
-
-Jalankan development server:
+## Development & build
 
 ```bash
+npm install
 npm run dev
-# atau
-yarn dev
-# atau
-pnpm dev
-# atau
-bun dev
-```
-
-Buka [http://localhost:3000](http://localhost:3000) di browser untuk melihat hasilnya.
-
-Anda dapat mulai mengedit halaman dengan memodifikasi `app/page.js`. Halaman akan otomatis update saat Anda mengedit file.
-
-## 🏗️ Build & Production
-
-```bash
-# Build untuk production
+npm run lint
 npm run build
-
-# Menjalankan production server
-npm run start
 ```
 
-## 📖 Learn More
+Server development harus diakses melalui `0.0.0.0` pada lingkungan preview.
 
-Untuk mempelajari lebih lanjut tentang Next.js:
+## API Admin
 
-- **[Next.js Documentation](https://nextjs.org/docs)** - Pelajari fitur dan API Next.js
-- **[Learn Next.js](https://nextjs.org/learn)** - Tutorial interaktif Next.js
-- **[Next.js GitHub](https://github.com/vercel/next.js)** - Feedback dan kontribusi Anda sangat diterima!
+Semua route berikut memerlukan sesi admin, kecuali login/logout:
 
-## 🚀 Deployment
+```text
+GET  /api/admin/state
+GET  /api/admin/providers
+POST /api/admin/providers
+PATCH /api/admin/providers/:id
+DELETE /api/admin/providers/:id
 
-Untuk panduan deployment Next.js, lihat [dokumentasi deployment Next.js](https://nextjs.org/docs/app/building-your-application/deploying).
+GET  /api/admin/endpoints
+POST /api/admin/endpoints
+PATCH /api/admin/endpoints/:id
+DELETE /api/admin/endpoints/:id
 
+GET  /api/admin/profiles
+POST /api/admin/profiles
+PATCH /api/admin/profiles/:id
+DELETE /api/admin/profiles/:id
 
-## 🤝 Contributing
-
-Open Kontribusi, issues, dan feature requests!
-
-## 👨‍💻 Credits
-
-**Latest Maintainer**: [SankaVollerei](https://github.com/SankaVollereii)
-
-Special thanks to [Rhakelino](https://github.com/Rhakelino) untuk versi original.
+PATCH /api/admin/settings
+POST /api/admin/test
+POST /api/admin/login
+POST /api/admin/logout
+```

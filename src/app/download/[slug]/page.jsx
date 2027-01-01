@@ -1,18 +1,12 @@
+export const dynamic = 'force-dynamic';
+
 import Navigation from '@/app/components/Navigation';
 import Link from 'next/link';
+import { getActiveBatch } from '@/lib/runtime-api';
 
 async function getBatchData(slug) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  const fullUrl = `${apiUrl}/batch/${slug}`;
-
-  const response = await fetch(fullUrl);
-
-  if (!response.ok) {
-    throw new Error(`Gagal mengambil data download batch. Status: ${response.status}`);
-  }
-
-  const result = await response.json();
-  return result.data;
+  const result = await getActiveBatch(slug);
+  return result.data || result;
 }
 
 export default async function DownloadPage({ params: paramsPromise }) {
