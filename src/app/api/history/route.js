@@ -5,6 +5,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import prisma from "@/app/libs/prisma";
 
+function dbDisabledResponse() {
+  return NextResponse.json({ error: "Database belum diaktifkan. Set USE_DATABASE=true dan DATABASE_URL untuk menyimpan riwayat." }, { status: 503 });
+}
+
 export async function POST(request) {
   if (!prisma) {
     return dbDisabledResponse();

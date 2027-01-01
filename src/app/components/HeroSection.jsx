@@ -4,7 +4,7 @@ import SearchInput from './SearchInput'
 import Link from 'next/link'
 import Image from 'next/image'
 
-const HeroSection = () => {
+const HeroSection = ({ runtimeQuery = '', providerName = '', profileTitle = '' }) => {
 
   return (
     <div className="flex items-center justify-center bg-[#1A1A29] p-4">
@@ -23,7 +23,12 @@ const HeroSection = () => {
           <p className="text-neutral-400 mb-4 lg:mb-6 text-sm lg:text-base relative z-20">
             JujuOtaku adalah situs anime gratis tanpa iklan untuk menonton anime gratis
           </p>
-          <SearchInput />
+          <SearchInput runtimeQuery={runtimeQuery} />
+          {(providerName || profileTitle) && (
+            <p className="mb-4 text-xs text-pink-400 relative z-20">
+              {profileTitle ? `Profil: ${profileTitle}` : `Provider: ${providerName}`}{profileTitle && providerName ? ` · ${providerName}` : ''}
+            </p>
+          )}
           <div className="text-xs text-neutral-400 mb-4 lg:mb-6 relative z-20 line-clamp-2 lg:line-clamp-none">
             Top search: Demon Slayer: Kimetsu no Y..., Demon Slayer: Kimetsu no Y...,
             One Piece, Demon Slayer: Mt. Natagum..., Sakamoto Days Part 2,
@@ -32,7 +37,7 @@ const HeroSection = () => {
           </div>
           <div className="flex flex-col lg:flex-row space-y-3 lg:space-y-0 lg:space-x-4 relative z-20">
             <Link
-              href="/animelist"
+              href={`/animelist${runtimeQuery}`}
               className="bg-pink-500 text-white px-6 py-2 lg:py-3 rounded-full flex items-center justify-center"
             >
               Database Anime A - Z

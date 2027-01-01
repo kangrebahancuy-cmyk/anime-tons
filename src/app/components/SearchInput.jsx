@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
 
-export default function SearchInput() {
+export default function SearchInput({ runtimeQuery = '' }) {
   const router = useRouter();
   const searchRef = useRef()
 
@@ -18,7 +18,7 @@ export default function SearchInput() {
     } else if (keyword.trim() == "") {
       alert("jangan ngetik spasi juga dongo")
     } else {
-      router.push(`/search/${keyword}`);
+      router.push(`/search/${encodeURIComponent(keyword.trim())}${runtimeQuery}`);
     }
   };
 

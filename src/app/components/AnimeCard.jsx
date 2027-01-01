@@ -1,26 +1,22 @@
-import Image from 'next/image'
+/* eslint-disable @next/next/no-img-element */
 import Link from 'next/link'
 import React from 'react'
 
-const AnimeCard = ({ title, image, slug, episode, statusOrDay, type, priority = false }) => {
+const AnimeCard = ({ title, image, slug, episode, statusOrDay, type, runtimeQuery = '' }) => {
 
   return (
     <Link
-      href={`/detail/${slug}`}
+      href={`/detail/${slug}${runtimeQuery}`}
       className="group will-change-transform"
     >
       <div className="flex flex-col h-full">
 
         <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg">
-          <Image
-            src={image} 
-            alt={title}
-            unoptimized={true}
-            fill
-            priority={priority}
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 20vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105 bg-neutral-700"
-          />
+							<img
+								src={image || 'https://placehold.co/400x600/252736/FFFFFF?text=No+Image'}
+								alt={title}
+								className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 bg-neutral-700"
+							/>
           {type && (
             <div className="absolute top-2 right-2 z-10 rounded-md bg-pink-600/80 px-2 py-1 text-xs font-bold text-white">
               <span>{type}</span>
@@ -28,7 +24,7 @@ const AnimeCard = ({ title, image, slug, episode, statusOrDay, type, priority = 
           )}
           {episode && (
             <div className="absolute bottom-2 left-2 z-10 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">
-              {episode.replace('Episode ', 'Eps ')}
+              {String(episode).replace('Episode ', 'Eps ')}
             </div>
           )}
         </div>
@@ -39,7 +35,7 @@ const AnimeCard = ({ title, image, slug, episode, statusOrDay, type, priority = 
           </h3>
           {statusOrDay && (
             <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400">
-              <span>{statusOrDay.replace('✓', '')}</span>
+              <span>{String(statusOrDay).replace('✓', '')}</span>
             </div>
           )}
         </div>

@@ -1,30 +1,26 @@
+/* eslint-disable @next/next/no-img-element */
 export const dynamic = 'force-dynamic'
 
 import Navigation from '@/app/components/Navigation';
-import Image from 'next/image';
 import Link from 'next/link';
+import { getAnimeDetail, runtimeContextFromSearchParams, runtimeQueryFromSearchParams } from '@/lib/runtime-api';
 
-// Fungsi Fetch (Tidak berubah, ini sudah benar)
-async function getDetailAnime(slug) {
+async function getDetailAnime(slug, context) {
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    const response = await fetch(`${apiUrl}/detail/${slug}`);
-    if (!response.ok) {
-      throw new Error('Gagal mengambil data anime utama (API baru)');
-    }
-    const result = await response.json();
-    return result.detail;
+    return await getAnimeDetail(slug, context);
   } catch (error) {
-    console.error("Gagal mengambil detail anime:", error);
+    console.error("Gagal mengambil detail anime:", error.message);
     return null;
   }
 }
 
-export default async function DetailAnimePage({ params: paramsPromise }) {
-  const params = await paramsPromise;
+export default async function DetailAnimePage({ params: paramsPromise, searchParams: searchParamsPromise }) {
+  const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const { slug } = params; // Ini adalah slug yang "bersih", cth: "one-punch-man-s3"
+  const context = runtimeContextFromSearchParams(searchParams);
+  const runtimeQuery = runtimeQueryFromSearchParams(searchParams);
 
-  const anime = await getDetailAnime(slug);
+  const anime = await getDetailAnime(slug, context);
 
   if (!anime) {
     return (
@@ -44,14 +40,19 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
   const studio = anime.studio || 'N/A';
   const japaneseTitle = anime.synonym || 'N/A';
   const status = anime.status || 'N/A';
+  const poster = anime.poster || 'https://placehold.co/400x600/252736/FFFFFF?text=No+Image';
 
   // --- LOGIKA BARU: Siapkan Query Params untuk Halaman Nonton ---
   // Kita akan mengirimkan data ini ke /watch page melalui URL
   const historyQueryParams = new URLSearchParams({
     slug: slug,             // Slug bersih, cth: "one-punch-man-s3"
     title: anime.title,     // Judul anime, cth: "One Punch Man S3"
-    image: anime.poster,    // URL Poster
+    image: poster,         // URL Poster
   });
+  if (context.profileId) historyQueryParams.set('profile', context.profileId);
+  else if (anime.profile?.id) historyQueryParams.set('profile', anime.profile.id);
+  else if (context.providerId) historyQueryParams.set('provider', context.providerId);
+  else if (anime.providerId) historyQueryParams.set('provider', anime.providerId);
   const queryString = historyQueryParams.toString();
   // Hasil: "slug=one-punch-man-s3&title=One+Punch+Man+S3&image=http%3A%2F%2F..."
   // -------------------------------------------------------------
@@ -61,23 +62,23 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
     <div className="relative min-h-screen bg-neutral-900 text-white">
       <div
         className="absolute inset-0 bg-cover bg-center blur-sm opacity-30"
-        style={{ backgroundImage: `url(${anime.poster})` }}
+        style={{ backgroundImage: `url(${poster})` }}
       ></div>
       <div className="relative z-10 container mx-auto px-4 py-8">
         <Navigation />
         <div className="md:flex mt-8">
           <div className="md:w-1/3 justify-center flex mb-6 md:mb-0 md:pr-8 flex-shrink-0">
-            <Image
-              src={anime.poster}
+            <img
+              src={poster}
               alt={anime.title}
-              className="object-cover rounded-lg shadow-xl"
+              className="h-auto w-full max-w-sm rounded-lg object-cover shadow-xl"
               width={400}
               height={600}
-              priority
             />
           </div>
           <div className="md:w-2/3">
             <h1 className="text-4xl font-bold mb-4">{anime.title}</h1>
+            {anime.providerName && <p className="mb-3 text-xs text-pink-400">Provider: {anime.providerName}{anime.endpoint?.path ? ` · ${anime.endpoint.path}` : ''}</p>}
             <div className="flex items-center space-x-4 mb-4">
               <span className="text-neutral-400">{status} • {duration}</span>
             </div>
@@ -93,7 +94,7 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
 
               {anime.batch && anime.batch.slug && (
                 <Link
-                  href={`/download/${anime.batch.slug}`}
+                  href={`/download/${anime.batch.slug}${runtimeQuery}`}
                   className="bg-blue-600 text-white px-6 py-2 rounded-full flex items-center space-x-2 hover:bg-blue-700 transition"
                 >
                   Download Batch
@@ -164,12 +165,12 @@ export default async function DetailAnimePage({ params: paramsPromise }) {
               >
                 <div className="w-24 h-12 bg-neutral-700 rounded flex items-center justify-center flex-shrink-0">
                   <span className="text-pink-500 font-bold text-sm">
-                    {episode.name.split(' ')[1] || 'EP'}
+                    {(episode.name || 'Episode').split(' ')[1] || 'EP'}
                   </span>
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold line-clamp-1">
-                    {episode.name}
+                    {episode.name || episode.title || 'Episode'}
                   </h3>
                   <p className="text-xs text-neutral-400">
                     {duration || 'N/A'}
